@@ -15,6 +15,7 @@
   cef-obs,
   shelter,
   openssl,
+  aws-lc,
   gtk3,
   libsoup_3,
   webkitgtk_4_1,
@@ -78,24 +79,24 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "dorion";
-  version = "7.0.1";
+  version = "7.1.0";
 
   src = fetchFromGitHub {
     owner = "SpikeHD";
     repo = "Dorion";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-3GcStFkCS9BwtKzLKFqNS+qJRtGw6wfAPeoXh71zj0I=";
+    hash = "sha256-eRIsThiQO9e601aibwKCiVUVRQZyVW/FWi3b8kfvVYo=";
   };
 
   cargoRoot = "src-tauri";
   buildAndTestSubdir = finalAttrs.cargoRoot;
-  cargoHash = "sha256-/iXqviXBFN272xdnFAHV3MH4U5M2Z+k3rZozyWKvRUk=";
+  cargoHash = "sha256-Wh9p5b/oyKh3CIn0uYj9mT7ky/xiTpIU/u3tu960vKs=";
 
   pnpmDeps = fetchPnpmDeps {
     inherit (finalAttrs) pname version src;
     pnpm = pnpm_12;
     fetcherVersion = 5;
-    hash = "sha256-3rYcKwItDgZqly2wo16/UbOtLrN23z0RN2F8tRm70yo=";
+    hash = "sha256-ge1+mfk8Uecf7lwJoZyhXvqJwkV+2SG13QRChWekErg=";
   };
 
   nativeBuildInputs = [
@@ -112,6 +113,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   buildInputs = [
     openssl
+    # rustls' crypto backend; nixpkgs builds aws-lc-sys against the system aws-lc
+    aws-lc
     gtk3
     # tauri still links the webkit bindings on linux
     libsoup_3
@@ -140,11 +143,6 @@ rustPlatform.buildRustPackage (finalAttrs: {
       --replace-fail '("--no-sandbox".into(), None),' \
         '("--no-sandbox".into(), None),
       ("--disable-dev-shm-usage".into(), None),'
-
-    # rewrites H264 to VP8 in the offer, for CEF builds without H.264;
-    # with it, H.264 streams never arrive
-    substituteInPlace src-tauri/injection/preinject.ts \
-      --replace-fail 'sdpCodecRewrite()' ""
 
     # CEF_PATH has no archive.json
     substituteInPlace "$cargoDepsCopy"/*/cef-dll-sys-*/build.rs \
